@@ -82,6 +82,36 @@ out under `<kernelrelease>/{modules,linux-headers,perf}`, so first assemble a st
 Please see the documentation on the [.wslconfig configuration
 file][install-inst] for information on using a custom built kernel.
 
+## Optional zswap
+
+Kernels built with either WSL configuration include zswap and its dependencies.
+Zswap is disabled by default; enabling it does not require rebuilding such a
+kernel. Existing kernels are not changed by these configuration updates; a WSL
+release must include a kernel built with them before its users can enable zswap.
+
+To enable zswap for all WSL distributions at startup, add the following to the
+existing `[wsl2]` section of `%UserProfile%\.wslconfig`:
+
+```ini
+kernelCommandLine=zswap.enabled=1
+```
+
+Then run `wsl --shutdown` in Windows and restart WSL. Alternatively, enable it
+until the WSL VM shuts down with:
+
+```bash
+echo 1 | sudo tee /sys/module/zswap/parameters/enabled
+```
+
+Check `cat /sys/module/zswap/parameters/enabled` (it should print `Y`) and
+`swapon --show` (zswap needs active swap; do not set `swap=0` in `.wslconfig`).
+The default compressor is LZO; LZ4 is also built in and can be selected at boot
+with `kernelCommandLine=zswap.enabled=1 zswap.compressor=lz4` or at runtime with
+`echo lz4 | sudo tee /sys/module/zswap/parameters/compressor`. Zswap settings
+apply to the shared WSL VM, not just the distribution used to change them. See
+the [kernel zswap documentation](Documentation/admin-guide/mm/zswap.rst) for
+more details.
+
 [wsl2-kernel]:  https://github.com/microsoft/WSL2-Linux-Kernel
 [about-wsl2]:   https://docs.microsoft.com/en-us/windows/wsl/about#what-is-wsl-2
 [wsl-issue]:    https://github.com/microsoft/WSL/issues/new/choose
